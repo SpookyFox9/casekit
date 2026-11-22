@@ -6,6 +6,7 @@ component; casekit checks the shape and does the arithmetic and the ranking.
 
 from __future__ import annotations
 
+import math
 from collections.abc import Callable, Hashable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Generic, TypeVar
@@ -50,6 +51,10 @@ class Ranked(Generic[T]):
 def rank(
     items: Iterable[T], score_of: Callable[[T], float], tie_key: Callable[[T], Hashable]
 ) -> tuple[Ranked[T], ...]:
-    """Highest score first; equal scores ordered by `tie_key`, so output is deterministic."""
-    scored = sorted(((score_of(i), i) for i in items), key=lambda p: (-p[0], tie_key(p[1])))
+    """Highest score first; equal scores ordered by `tie_key`, so output is deterministic.
+    A non-finite score (NaN would make the order arbitrary) raises ValueError."""
+    pairs = [(score_of(i), i) for i in items]
+    if not all(math.isfinite(s) for s, _ in pairs):
+        raise ValueError("scores must be finite numbers")
+    scored = sorted(pairs, key=lambda p: (-p[0], tie_key(p[1])))
     return tuple(Ranked(n, item, s) for n, (s, item) in enumerate(scored, start=1))

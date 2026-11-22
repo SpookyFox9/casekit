@@ -7,3 +7,33 @@
   - `evidence` (canonical hashing, stable IDs);
   - `narrative.validate_citations`;
   - hash-chained `decision_log`.
+- Hardened before the first push, after an independent security review (2026-11-22):
+  - `fetch`:
+    - a total deadline and chunked reads;
+    - a string allowlist is refused, and entries must be bare hostnames;
+    - redirects compare the origin (scheme, host, port), refuse https→http, and keep only safe headers and no body across origins;
+    - environment proxies are ignored, and URLs with whitespace or control characters are refused.
+  - `decision_log`:
+    - a writer lock;
+    - caps on the record size and the file size (including the new line);
+    - reads only the tail to find the last line;
+    - `head()` anchor;
+    - exact-byte line hashes, so CRs and blank lines are flagged;
+    - no NaN.
+  - `export`:
+    - strict file names and casefold collision checks;
+    - unique temp names;
+    - `safe_stem` defaults to 16 hex characters;
+    - the CSV header and non-string cells are defused;
+    - no NaN.
+  - `neutralize`: bounded work on huge input, and invisible fillers and variation selectors are stripped.
+  - `schema`:
+    - no control or bidi characters in text fields;
+    - bounded weights and collections.
+  - `narrative`:
+    - an empty narrative fails;
+    - an `is_backed` policy hook;
+    - `min_coverage` is validated.
+  - `rank` rejects NaN, and `fit_page` rejects `limit < 1`.
+  - `stable_id` is 24 hex characters.
+- Not changed yet (open decision, see HQ): stricter `md_text` / `strip_invisible` (underscore-adjacent autolinks, block-level Markdown, newline handling). That hardening changes rendered reports in exposure-case-builder.

@@ -9,11 +9,14 @@ from __future__ import annotations
 import hashlib
 import json
 
-ID_HASH_CHARS = 12
+ID_HASH_CHARS = 24  # 96 bits: IDs may be built from attacker-influenced scanner data
 
 
 def canonical_json(obj: object) -> str:
-    return json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    """Raises ValueError for NaN/Infinity (not JSON). Note 1 and 1.0 hash differently."""
+    return json.dumps(
+        obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False
+    )
 
 
 def sha256_of(obj: object) -> str:
@@ -21,6 +24,6 @@ def sha256_of(obj: object) -> str:
 
 
 def stable_id(prefix: str, *parts: str) -> str:
-    """`<prefix>-<12 hex>` from the parts; parts are hashed as a JSON list, so they can't
+    """`<prefix>-<24 hex>` from the parts; parts are hashed as a JSON list, so they can't
     run together ("ab", "c" differs from "a", "bc")."""
     return f"{prefix}-{sha256_of(list(parts))[:ID_HASH_CHARS]}"

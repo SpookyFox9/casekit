@@ -35,6 +35,8 @@ def fit_page(
     `truncated` is True exactly when `next_cursor` is set (more items exist). `build`'s
     result is never modified; a new dict is returned.
     """
+    if limit < 1:
+        raise ValueError("limit must be at least 1, or the cursor can never advance")
     page = list(items[start : start + limit])
     while True:
         nxt = start + len(page)

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import pytest
+
 from casekit import narrative
 from casekit.schema import Claim, Narrative
 
@@ -40,3 +42,22 @@ def test_claims_not_backed_by_evidence_do_not_count() -> None:
 def test_report_is_serializable() -> None:
     r = report(Claim(text="a", evidence_ids=("f-1",)))
     assert r.to_dict()["passed"] is True
+
+
+def test_empty_narrative_fails() -> None:
+    assert not report().passed
+
+
+def test_producer_flag_can_be_overridden_by_policy() -> None:
+    claims = [Claim(text="a", evidence_backed=False), Claim(text="b", evidence_backed=False)]
+    assert report(*claims).passed  # trusting the model's own flag
+    r = narrative.validate_citations(
+        Narrative(claims=tuple(claims)), EVIDENCE, is_backed=lambda c: True
+    )
+    assert not r.passed and r.coverage == 0.0
+
+
+@pytest.mark.parametrize("bad", [-0.1, 1.1])
+def test_min_coverage_is_validated(bad: float) -> None:
+    with pytest.raises(ValueError, match="min_coverage"):
+        report(Claim(text="a", evidence_ids=("f-1",)), min_coverage=bad)

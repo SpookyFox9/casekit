@@ -49,3 +49,8 @@ def test_rank_is_deterministic_with_ties() -> None:
     scores = {"a": 10.0, "b": 10.0, "c": 20.0}
     ranked = scoring.rank(items, lambda i: scores[i], tie_key=lambda i: i)
     assert [(r.rank, r.item) for r in ranked] == [(1, "c"), (2, "a"), (3, "b")]
+
+
+def test_rank_refuses_non_finite_scores() -> None:
+    with pytest.raises(ValueError, match="finite"):
+        scoring.rank(["a"], lambda _i: float("nan"), tie_key=lambda i: i)

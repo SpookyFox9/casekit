@@ -62,3 +62,19 @@ def test_mark_untrusted_returns_new_dict() -> None:
     marked = text.mark_untrusted(original, ["title", "body"])
     assert marked == {"title": "t", "untrusted_fields": ["body", "title"]}
     assert original == {"title": "t"}
+
+
+def test_neutralize_bounds_work_on_huge_expanding_input() -> None:
+    import time
+
+    started = time.monotonic()
+    out = text.neutralize(chr(0xFDFA) * 1_000_000, max_chars=2000)
+    assert len(out) <= 2000
+    assert time.monotonic() - started < 2.0
+
+
+def test_neutralize_strips_invisible_fillers_and_variation_selectors() -> None:
+    fillers = "".join(
+        chr(c) for c in (0xFE0F, 0xE0100, 0x3164, 0x2800, 0x115F, 0x1160, 0xFFA0, 0x034F, 0x17B4)
+    )
+    assert text.neutralize(f"a{fillers}b") == "ab"

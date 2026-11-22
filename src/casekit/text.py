@@ -28,6 +28,10 @@ _URL = re.compile(
     re.IGNORECASE,
 )
 UNTRUSTED_KEY = "untrusted_fields"
+NEUTRALIZE_INPUT_FACTOR = 4
+# Render as nothing but are letters/symbols/marks (not C*): CGJ, Hangul fillers, Khmer
+# inherent vowels, braille blank. Variation selectors are ranges (see _invisible_filler).
+INVISIBLE_FILLERS = frozenset({0x034F, 0x115F, 0x1160, 0x17B4, 0x17B5, 0x2800, 0x3164, 0xFFA0})
 
 
 def strip_invisible(value: object, keep_newline: bool = False) -> str:
@@ -86,12 +90,23 @@ def csv_cell(value: object) -> object:
     return f"'{text}" if text.lstrip().startswith(_FORMULA_START) else text
 
 
+def _invisible_filler(c: str) -> bool:
+    code = ord(c)
+    return code in INVISIBLE_FILLERS or 0xFE00 <= code <= 0xFE0F or 0xE0100 <= code <= 0xE01EF
+
+
 def neutralize(text: str, max_chars: int = 2000) -> str:
-    """Model-bound text: NFKC, no control/format characters (keeps \\n, \\t), capped."""
-    text = unicodedata.normalize("NFKC", text)
-    # Category C* = controls (Cc) and format chars (Cf): zero-width, bidi overrides and
-    # isolates, BOM. Dropping the whole category beats maintaining a list of code points.
-    text = "".join(c for c in text if c in "\n\t" or unicodedata.category(c)[0] != "C")
+    """Model-bound text: NFKC, no control/format/invisible-filler characters (keeps \\n, \\t),
+    capped. Work is bounded: the input is cut before normalizing (NFKC can expand a character
+    up to 18x), so a huge field can't stall the caller."""
+    text = unicodedata.normalize("NFKC", str(text)[: max_chars * NEUTRALIZE_INPUT_FACTOR])
+    # Category C* = controls (Cc), format chars (Cf: zero-width, bidi overrides and isolates,
+    # BOM), private use and unassigned; plus invisible letters/symbols and variation selectors.
+    text = "".join(
+        c
+        for c in text
+        if c in "\n\t" or (unicodedata.category(c)[0] != "C" and not _invisible_filler(c))
+    )
     text = re.sub(r" {2,}", " ", text).strip()
     if len(text) > max_chars:
         text = text[: max_chars - 1] + "…"

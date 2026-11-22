@@ -62,3 +62,9 @@ def test_parse_cursor_defaults_to_zero() -> None:
 
 def test_default_budget_is_house_rule() -> None:
     assert caps.DEFAULT_MAX_CHARS == 20_000
+
+
+@pytest.mark.parametrize("limit", [0, -1])
+def test_fit_page_refuses_a_limit_that_cannot_advance(limit: int) -> None:
+    with pytest.raises(ValueError, match="limit"):
+        caps.fit_page(ITEMS, 0, limit, build)

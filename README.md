@@ -11,9 +11,9 @@ into cases, explain why, let an analyst decide" tool that don't depend on the da
 | `casekit.narrative` | `validate_citations(narrative, evidence_ids)`: invented IDs and uncited claims, as a report. |
 | `casekit.text` | Neutralize untrusted upstream text: invisible/bidi stripping, Markdown that can't form links or tags, CSV formula defusing, `neutralize()` for model-bound text. |
 | `casekit.caps` | Response budgets: `fit_page()` returns the largest page under the budget, with `truncated` + `next_cursor`. |
-| `casekit.decision_log` | Append-only JSONL behind `confirm=True`, size-capped, hash-chained lines (`verify_chain`). |
-| `casekit.export` | Atomic multi-file exports confined to one directory, deterministic JSON/CSV. |
-| `casekit.fetch` | Bounded HTTP: scheme + host allowlist, size cap, timeout, no redirects unless asked (and then allowlisted, with credentials dropped across hosts). Stdlib transport, injectable. |
+| `casekit.decision_log` | Append-only JSONL behind `confirm=True`. It is size-capped, record-capped and locked for concurrent writers, and its lines are hash-chained. `verify_chain` finds edits before the last line. Store `head()` elsewhere to detect a truncated tail. It is a worklog, not tamper-proof against someone who can write the file. |
+| `casekit.export` | Atomic multi-file exports confined to one directory, with strictly safe file names (no Windows device names, no case-insensitive collisions). JSON and CSV output is deterministic, and the CSV header and every cell are formula-defused. |
+| `casekit.fetch` | Bounded HTTP: scheme + host allowlist, size cap, per-operation and total timeouts, environment proxies ignored. Redirects are off unless asked; when on, every hop is allowlisted, https→http is refused, and on any origin change only safe headers are sent and no body. Stdlib transport, injectable. |
 
 Design rules (enforced by `tests/test_guards.py`):
 - One runtime dependency, `pydantic>=2.14,<3`. **No `mcp` dependency**, ever: casekit must outlive MCP SDK majors. Tool layers return its plain dicts and strings.

@@ -19,7 +19,7 @@ def test_to_csv_defuses_formulas_and_uses_lf() -> None:
 
 def test_safe_stem_is_bounded_and_collision_proof() -> None:
     a = export.safe_stem("Case: OpenSSL / 3.x", "case")
-    assert a.startswith("case-openssl-3-x-") and len(a.rsplit("-", 1)[1]) == 8
+    assert a.startswith("case-openssl-3-x-") and len(a.rsplit("-", 1)[1]) == export.STEM_HASH_CHARS
     assert export.safe_stem("x" * 500, "case").count("x") == export.MAX_STEM_CHARS
     assert export.safe_stem("!!!", "case").startswith("case-")
     assert export.safe_stem("a b", "c") != export.safe_stem("a-b", "c")
@@ -67,3 +67,60 @@ def test_atomic_write_leaves_no_temp_file(tmp_path: Path) -> None:
     export.atomic_write(path, "{}\n")
     assert path.read_bytes() == b"{}\n"
     assert [p.name for p in path.parent.iterdir()] == ["f.json"]
+
+
+# --- review hardening (security review 2026-11-22) -------------------------------------
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "a.md.",
+        "a.md ",
+        "a.md:stream",
+        "CON",
+        "nul.md",
+        "com1.txt",
+        "a\nb",
+        "a\x00b",
+        "a<b",
+        ".hidden",
+        "x" * 129,
+    ],
+)
+def test_unsafe_file_names_are_refused_before_anything_is_written(
+    tmp_path: Path, name: str
+) -> None:
+    with pytest.raises(export.ExportError, match="file name"):
+        export.write_files({"ok.md": "x", name: "y"}, tmp_path, confirm=True)
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_names_that_collide_case_insensitively_are_refused(tmp_path: Path) -> None:
+    with pytest.raises(export.ExportError, match="collide"):
+        export.write_files({"A.md": "x", "a.md": "y"}, tmp_path, confirm=True)
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_safe_stem_defaults_to_a_longer_hash_but_can_match_old_stems() -> None:
+    assert len(export.safe_stem("x", "c").rsplit("-", 1)[1]) == 16
+    assert len(export.safe_stem("x", "c", hash_chars=8).rsplit("-", 1)[1]) == 8
+
+
+def test_csv_header_and_non_string_values_are_defused() -> None:
+    class Sneaky:
+        def __str__(self) -> str:
+            return "=HYPERLINK(1)"
+
+    out = export.to_csv(["=bad", "ok"], [[Sneaky(), 3], [True, 1.5]])
+    assert out == "'=bad,ok\n'=HYPERLINK(1),3\nTrue,1.5\n"
+
+
+def test_upper_case_csv_gets_a_bom(tmp_path: Path) -> None:
+    export.write_files({"A.CSV": "x\n"}, tmp_path, confirm=True)
+    assert (tmp_path / "A.CSV").read_bytes().startswith(b"\xef\xbb\xbf")
+
+
+def test_json_refuses_nan() -> None:
+    with pytest.raises(ValueError):
+        export.to_json({"v": float("nan")})

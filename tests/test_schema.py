@@ -107,3 +107,20 @@ def test_published_json_schema_matches_the_models() -> None:
     assert shipped == schema.render_case_schema()
     assert json.loads(shipped)["title"] == "Case"
     assert schema.load_case_schema() == json.loads(shipped)
+
+
+def test_weight_is_bounded() -> None:
+    with pytest.raises(ValidationError):
+        schema.ScoreComponent(name="x", weight=10**400, raw=0.5, detail="")
+
+
+@pytest.mark.parametrize("bad", ["a\u202eb", "a\u200bb", "a\nb", "a\x00b"])
+def test_text_fields_refuse_control_and_bidi_characters(bad: str) -> None:
+    with pytest.raises(ValidationError, match="control"):
+        make_case(title=bad)
+
+
+def test_collections_are_bounded() -> None:
+    ev = schema.Evidence(source="s", record_id="r")
+    with pytest.raises(ValidationError):
+        make_case(evidence=(ev,) * (schema.MAX_ITEMS + 1))

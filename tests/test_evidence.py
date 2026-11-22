@@ -18,7 +18,18 @@ def test_sha256_is_pinned() -> None:
 def test_stable_id_is_deterministic_and_prefixed() -> None:
     one = evidence.stable_id("case", "patch_family", "openssl")
     assert one == evidence.stable_id("case", "patch_family", "openssl")
-    assert one.startswith("case-") and len(one) == len("case-") + 12
+    assert one.startswith("case-") and len(one) == len("case-") + evidence.ID_HASH_CHARS
     assert one != evidence.stable_id("case", "patch_family", "openssh")
     # parts are delimited, so ("ab", "c") and ("a", "bc") differ
     assert evidence.stable_id("x", "ab", "c") != evidence.stable_id("x", "a", "bc")
+
+
+def test_stable_id_has_a_collision_resistant_length() -> None:
+    assert len(evidence.stable_id("x", "a").split("-", 1)[1]) == 24
+
+
+def test_canonical_json_refuses_nan() -> None:
+    import pytest
+
+    with pytest.raises(ValueError):
+        evidence.canonical_json({"v": float("nan")})
