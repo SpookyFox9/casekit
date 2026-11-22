@@ -1,0 +1,62 @@
+[project]
+name = "casekit"
+version = "0.9.0"
+description = "Building blocks for evidence-backed security case tools: schema, scoring breakdowns, citation checks, untrusted-text neutralizing, capped responses, append-only decision logs, atomic exports and bounded fetching."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+# One runtime dependency, on purpose. Never add `mcp`: casekit must outlive MCP SDK majors
+# (tests/test_guards.py enforces this).
+dependencies = ["pydantic>=2.14,<3"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.14",
+    "Typing :: Typed",
+]
+
+[dependency-groups]
+dev = [
+    "pytest==9.2.0",
+    "coverage==7.17.4",
+    "ruff==0.17.6",
+]
+
+[build-system]
+requires = ["hatchling==1.33.0"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/casekit"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.coverage.run]
+source = ["casekit"]
+branch = true
+
+[tool.coverage.report]
+fail_under = 90
+show_missing = true
+skip_covered = true
+
+[tool.ruff]
+line-length = 100
+# The library supports 3.11+ (its floor), even though development runs on house Python 3.14.
+target-version = "py311"
+# .githooks is byte-identical to ai-sec-buildkit's and linted there.
+extend-exclude = [".githooks"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "BLE", "SIM", "C4", "RUF", "T20"]
+ignore = [
+    "S603",  # subprocess with list args is the intended pattern (tools/tasks.py)
+    "S607",  # git/gitleaks resolved from PATH on purpose
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106", "S108"]
+"tools/**" = ["T20"]

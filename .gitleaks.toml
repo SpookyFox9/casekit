@@ -1,0 +1,4 @@
+# gitleaks config: the default ruleset, nothing allowlisted.
+# Adding an allowlist is a standards change (protected file; review the diff).
+[extend]
+useDefault = true

@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+dist/
+build/
+*.egg-info/
+
+# Local machine state written by tasks.py and hooks (never committed)
+.buildkit/state/
+.buildkit/approvals/
+.claude/settings.local.json
+.env
+.env.*

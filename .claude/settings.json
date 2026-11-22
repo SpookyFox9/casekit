@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "attribution": { "commit": "", "pr": "", "sessionUrl": false },
+  "permissions": {
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Edit(./.buildkit/approvals/**)",
+      "Write(./.buildkit/approvals/**)",
+      "Edit(./.buildkit/state/**)",
+      "Write(./.buildkit/state/**)",
+      "Bash(uv run python tools/tasks.py approve:*)"
+    ],
+    "ask": [
+      "Bash(git push:*)",
+      "Bash(gh pr create:*)",
+      "Bash(gh release:*)",
+      "Bash(gh repo edit:*)",
+      "Bash(uv publish:*)",
+      "Bash(mcp-publisher publish:*)"
+    ],
+    "allow": [
+      "Bash(uv run python tools/tasks.py check:*)",
+      "Bash(uv run python tools/tasks.py lint:*)",
+      "Bash(uv run python tools/tasks.py test:*)",
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(gh run view:*)",
+      "Bash(gh run watch:*)"
+    ]
+  },
+  "env": {
+    "PYTHONUTF8": "1",
+    "CLAUDE_CODE_SUBAGENT_MODEL": "sonnet",
+    "CLAUDE_CODE_SUBAGENT_MODEL_FORCE": "1"
+  },
+  "enabledPlugins": { "ai-sec-buildkit@buildkit": true }
+}
