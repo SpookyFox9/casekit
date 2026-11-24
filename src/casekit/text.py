@@ -3,7 +3,13 @@
 * Markdown is the supported rendering target: backslashes are escaped first, then ``< > [ ]``,
   so no tag, link or image can form; bare URLs and e-mail addresses become inert code spans.
 * CSV: formula-looking cells get a leading apostrophe.
-* Invisible and bidirectional-override characters are removed everywhere.
+  The same pass defuses what a renderer would act on at the start of a line (heading, list
+  marker, fence, thematic break, table delimiter row); there is never leading indentation.
+* Invisible and bidirectional-override characters are removed everywhere. Line breaks
+  (LF, CR, VT, FF, NEL, LS, PS) become spaces, so lines are never glued together. The ``md_*``
+  helpers additionally drop invisible fillers and variation selectors; ``strip_invisible``
+  keeps those, so callers that compare before and after (refuse a changed value) are not
+  tripped by e.g. the emoji selector U+FE0F.
 * ``neutralize`` is for text headed to a model: NFKC, all control/format characters removed,
   length capped. It does NOT make instructions inside the text harmless; label the fields with
   ``mark_untrusted`` so the model treats them as data.
@@ -22,8 +28,10 @@ STRIPPED_CATEGORIES = frozenset({"Cc", "Cf", "Zl", "Zp"})
 _FORMULA_START = ("=", "+", "-", "@")
 _MARKDOWN_ESCAPES = "<>[]"
 # Bare URLs are auto-linked by GitHub-flavoured renderers, so they are shown as code spans.
+# No word boundary: GFM also links after ``_ * ~ (``. Each match consumes its whole run, so the
+# scan stays linear.
 _URL = re.compile(
-    r"\b(?:(?:https?|ftp)://|www\.)[^\s<>\[\]()`]*"  # URLs, any letter case
+    r"(?:(?:https?|ftp)://|www\.)[^\s<>\[\]()`]*"  # URLs, any letter case
     r"|(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)+",  # e-mail addresses; anchored, so linear
     re.IGNORECASE,
 )
@@ -32,11 +40,22 @@ NEUTRALIZE_INPUT_FACTOR = 4
 # Render as nothing but are letters/symbols/marks (not C*): CGJ, Hangul fillers, Khmer
 # inherent vowels, braille blank. Variation selectors are ranges (see _invisible_filler).
 INVISIBLE_FILLERS = frozenset({0x034F, 0x115F, 0x1160, 0x17B4, 0x17B5, 0x2800, 0x3164, 0xFFA0})
+_TO_SPACE = dict.fromkeys((9, 11, 12, 13, 133, 8232, 8233), " ")
+_TO_SPACE_NO_NEWLINE = {**_TO_SPACE, 0x0A: " "}
+# What would open a block at the start of a line: a bullet marker, heading mark, ~~~ fence,
+# thematic break / setext underline, table delimiter row, or ordered-list marker.
+_BLOCK_START = re.compile(r"[-+*](?= |$)|#|~{3}|[|:\- ]+$|([-*_=])\1*$|\d{1,9}[.)](?= |$)")
+_ORDERED = re.compile(r"\d{1,9}(?=[.)](?: |$))")
 
 
 def strip_invisible(value: object, keep_newline: bool = False) -> str:
-    """Text without control, format (bidi / zero-width) or line-separator characters."""
-    text = str(value).replace("\t", " ").replace("\r", "")
+    """Text without control, format (bidi / zero-width) or line-separator characters.
+
+    Tabs and every line break (CR, VT, FF, NEL, LS, PS, and LF unless ``keep_newline``) become
+    spaces rather than vanishing, so neighbouring words are not glued together; CRLF counts as
+    one LF. Invisible fillers are kept (see the module docstring)."""
+    table = _TO_SPACE if keep_newline else _TO_SPACE_NO_NEWLINE
+    text = str(value).replace("\r\n", "\n").translate(table)
     # isprintable() is False for every stripped category (and "\n"): clean text skips the loop.
     if text.isprintable() or (keep_newline and text.replace("\n", "").isprintable()):
         return text
@@ -49,7 +68,13 @@ def strip_invisible(value: object, keep_newline: bool = False) -> str:
 
 def single_line(value: object) -> str:
     """Invisible characters removed and all whitespace collapsed to single spaces."""
-    return " ".join(strip_invisible(str(value).replace("\n", " ")).split())
+    return " ".join(strip_invisible(value).split())
+
+
+def _render_clean(value: object) -> str:
+    """``strip_invisible`` plus invisible fillers and variation selectors (render side only)."""
+    cleaned = strip_invisible(value)
+    return cleaned if cleaned.isascii() else "".join(c for c in cleaned if not _invisible_filler(c))
 
 
 def _escape_plain(text: str) -> str:
@@ -59,9 +84,21 @@ def _escape_plain(text: str) -> str:
     return text.replace("`", "'")
 
 
+def _defuse_block_start(line: str) -> str:
+    """Backslash the first character (the ordered-list delimiter for ``1.``) if the line would
+    otherwise open a Markdown block."""
+    if not _BLOCK_START.match(line):
+        return line
+    ordered = _ORDERED.match(line)
+    if ordered:
+        return line[: ordered.end()] + "\\" + line[ordered.end() :]
+    return "\\" + line
+
+
 def md_text(value: object) -> str:
-    """Single-line Markdown in which no tag, link or image can form and no URL is clickable."""
-    cleaned = strip_invisible(value)
+    """Single-line Markdown in which no tag, link or image can form, no URL is clickable and
+    nothing at the start can open a heading, list, fence or rule."""
+    cleaned = _render_clean(value)
     pieces: list[str] = []
     position = 0
     for match in _URL.finditer(cleaned):
@@ -69,7 +106,7 @@ def md_text(value: object) -> str:
         pieces.append("`" + match.group().replace("`", "'") + "`")
         position = match.end()
     pieces.append(_escape_plain(cleaned[position:]))
-    return " ".join("".join(pieces).split())
+    return _defuse_block_start(" ".join("".join(pieces).split()))
 
 
 def md_cell(value: object) -> str:
@@ -79,7 +116,7 @@ def md_cell(value: object) -> str:
 
 def md_code(value: object) -> str:
     """A code span: literal text, never a link, and the text itself cannot close it early."""
-    return "`" + " ".join(strip_invisible(value).replace("`", "'").split()) + "`"
+    return "`" + " ".join(_render_clean(value).replace("`", "'").split()) + "`"
 
 
 def csv_cell(value: object) -> object:
@@ -92,7 +129,13 @@ def csv_cell(value: object) -> object:
 
 def _invisible_filler(c: str) -> bool:
     code = ord(c)
-    return code in INVISIBLE_FILLERS or 0xFE00 <= code <= 0xFE0F or 0xE0100 <= code <= 0xE01EF
+    return (
+        code in INVISIBLE_FILLERS
+        or 0x180B <= code <= 0x180D  # Mongolian free variation selectors
+        or code == 0x180F
+        or 0xFE00 <= code <= 0xFE0F
+        or 0xE0100 <= code <= 0xE01EF
+    )
 
 
 def neutralize(text: str, max_chars: int = 2000) -> str:

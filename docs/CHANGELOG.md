@@ -27,6 +27,11 @@
     - the CSV header and non-string cells are defused;
     - no NaN.
   - `neutralize`: bounded work on huge input, and invisible fillers and variation selectors are stripped.
+  - `text` (`md_text`, `md_cell`, `md_code`, `single_line`, `strip_invisible`):
+    - bare URLs are defused after `_`, `*`, `~`, `(` and mid-word too (no word boundary; still linear time);
+    - `md_text` backslash-escapes a leading heading, bullet, ordered-list, `~~~` fence, thematic break or table delimiter row, so it is safe as its own paragraph;
+    - line breaks (LF, CR, VT, FF, NEL, LS, PS) and tabs become spaces instead of being deleted, so words are no longer glued together (also in `strip_invisible`);
+    - the `md_*` helpers also drop invisible fillers and variation selectors (now including the Mongolian ones, also for `neutralize`). `strip_invisible` keeps them on purpose, so a caller that refuses changed values does not reject emoji (U+FE0F).
   - `schema`:
     - no control or bidi characters in text fields;
     - bounded weights and collections.
