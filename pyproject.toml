@@ -30,6 +30,19 @@ build-backend = "hatchling.build"
 [tool.hatch.build.targets.wheel]
 packages = ["src/casekit"]
 
+# An allowlist: without it the sdist ships every tracked file, including CLAUDE.md, .claude/,
+# .githooks/ and docs/plan.md. pyproject.toml and PKG-INFO are always added.
+# tests/test_guards.py keeps this list closed.
+[tool.hatch.build.targets.sdist]
+only-include = [
+    "src/casekit",
+    "tests",
+    "README.md",
+    "LICENSE",
+    "docs/CHANGELOG.md",
+    "docs/COMPATIBILITY.md",
+]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"

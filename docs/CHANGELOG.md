@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.9.0 (unreleased)
+## 0.9.0 (2026-11-30)
 - First version. It was extracted from exposure-case-builder (`text_safety`, `disposition`, `export`, the generic parts of `scoring` and `fetch_tenable`) and from the ai-sec-buildkit component template (`caps`, `textsafe`).
 - New in casekit:
   - pydantic v2 `schema` with the published `case-1.0.json`;
@@ -41,4 +41,4 @@
     - `min_coverage` is validated.
   - `rank` rejects NaN, and `fit_page` rejects `limit < 1`.
   - `stable_id` is 24 hex characters.
-- Not changed yet (open decision, see HQ): stricter `md_text` / `strip_invisible` (underscore-adjacent autolinks, block-level Markdown, newline handling). That hardening changes rendered reports in exposure-case-builder.
+- Packaging: the sdist ships only the package, its tests, README, LICENSE and these docs.

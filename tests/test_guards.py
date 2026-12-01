@@ -50,6 +50,23 @@ def test_supports_the_declared_floor() -> None:
     assert PYPROJECT["tool"]["ruff"]["target-version"] == "py311"
 
 
+SDIST_ALLOWED = {
+    "src/casekit",
+    "tests",
+    "README.md",
+    "LICENSE",
+    "docs/CHANGELOG.md",
+    "docs/COMPATIBILITY.md",
+}
+
+
+def test_sdist_is_an_allowlist_of_package_content() -> None:
+    """Repo tooling (CLAUDE.md, .claude/, .githooks/, plans, CI) never reaches the index."""
+    sdist = PYPROJECT["tool"]["hatch"]["build"]["targets"]["sdist"]
+    assert set(sdist) == {"only-include"}
+    assert set(sdist["only-include"]) == SDIST_ALLOWED
+
+
 def test_schema_file_ships_in_the_package() -> None:
     assert (SRC / "jsonschema" / f"case-{casekit.SCHEMA_VERSION}.json").is_file()
     assert (SRC / "py.typed").is_file()
