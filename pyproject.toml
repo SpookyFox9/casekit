@@ -1,6 +1,6 @@
 [project]
 name = "casekit"
-version = "0.9.0"
+version = "0.9.1"
 description = "Building blocks for evidence-backed security case tools: schema, scoring breakdowns, citation checks, untrusted-text neutralizing, capped responses, append-only decision logs, atomic exports and bounded fetching."
 readme = "README.md"
 license = "MIT"

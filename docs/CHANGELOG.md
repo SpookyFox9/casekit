@@ -1,6 +1,9 @@
 # Changelog
 
-## 0.9.0 (2026-11-30)
+## 0.9.1 (2026-11-30)
+- Packaging only, no code changes: the first PyPI release. `release.yml` now publishes each `v*` tag to TestPyPI, then to PyPI, and each step waits for a maintainer's approval.
+
+## 0.9.0 (2026-11-30, TestPyPI only)
 - First version. It was extracted from exposure-case-builder (`text_safety`, `disposition`, `export`, the generic parts of `scoring` and `fetch_tenable`) and from the ai-sec-buildkit component template (`caps`, `textsafe`).
 - New in casekit:
   - pydantic v2 `schema` with the published `case-1.0.json`;

@@ -27,7 +27,7 @@ def make_case(**overrides) -> schema.Case:
 
 def test_versions() -> None:
     assert casekit.SCHEMA_VERSION == "1.0"
-    assert casekit.__version__ == "0.9.0"
+    assert casekit.__version__ == "0.9.1"
     assert make_case().schema_version == "1.0"
 
 

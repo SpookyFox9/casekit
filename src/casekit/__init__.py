@@ -4,5 +4,5 @@ Data-source neutral: source clients, field semantics and narrative prompts stay 
 component. No dependency on `mcp` (tests/test_guards.py).
 """
 
-__version__ = "0.9.0"
+__version__ = "0.9.1"
 SCHEMA_VERSION = "1.0"
